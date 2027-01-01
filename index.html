@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Ghost Walk 3D Apparel Studio — Standalone</title>
+  <meta name="description" content="Lightweight 3D ghost-mannequin apparel mockup studio with walking animation, PBR fabrics, and direct front/back artwork placement." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231b191d'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='%23f2ede5' stroke-width='2.5'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- Top Header -->
+    <header class="studio-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>Ghost Apparel Studio</h1>
+          <span class="brand-sub">Standalone 3D Mockup Prototype</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="seg-group" role="group" aria-label="Interaction mode">
+          <button id="modeOrbit" class="seg-btn active" type="button" title="Drag canvas to rotate 3D camera">Orbit 360°</button>
+          <button id="modePlace" class="seg-btn" type="button" title="Touch front or back print area to drag artwork">Place Art</button>
+        </div>
+        <button id="btnSnapshot" class="ghost-btn" type="button">Export PNG</button>
+        <button id="btnRecord" class="primary-btn" type="button">Record Loop</button>
+      </div>
+    </header>
+
+    <!-- Main 3-column workspace (adapts cleanly to mobile bottom drawer) -->
+    <main class="studio-main">
+      <!-- Garment Rail -->
+      <aside class="garment-rail" id="garmentRail" aria-label="Garment selector"></aside>
+
+      <!-- Center 3D Stage -->
+      <section class="stage-wrap" id="stageWrap">
+        <canvas id="sceneCanvas" aria-label="Interactive 3D ghost mannequin garment"></canvas>
+
+        <!-- Floating Camera & Playback Pills -->
+        <div class="stage-top-pills">
+          <div class="pill-bar">
+            <button id="camFront" class="pill-btn active" type="button">Front</button>
+            <button id="camThreeQ" class="pill-btn" type="button">3/4</button>
+            <button id="camSide" class="pill-btn" type="button">Side</button>
+            <button id="camBack" class="pill-btn" type="button">Back</button>
+            <button id="camCollar" class="pill-btn" type="button">Neck</button>
+          </div>
+          <div class="pill-bar status-pill" id="statusPill">Walk · 190 GSM</div>
+        </div>
+
+        <div class="stage-bottom-bar">
+          <div class="pill-bar motion-quick">
+            <button data-quick-motion="stable" class="pill-btn" type="button">Stable</button>
+            <button data-quick-motion="walk" class="pill-btn active" type="button">Walk</button>
+            <button data-quick-motion="waves" class="pill-btn" type="button">Wind</button>
+            <button data-quick-motion="turntable" class="pill-btn" type="button">360°</button>
+            <button id="btnPlayPause" class="pill-icon" type="button" title="Play or pause animation" aria-label="Play or pause animation">⏸</button>
+          </div>
+          <span class="stage-hint" id="stageHint">Drag to orbit · Scroll to zoom</span>
+        </div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- Right Inspector Panel (collapsible bottom sheet on mobile) -->
+      <aside class="inspector" id="inspector">
+        <div class="inspector-tabs" role="tablist" aria-label="Studio controls">
+          <button class="tab-btn active" data-tab="design" role="tab" type="button">Design</button>
+          <button class="tab-btn" data-tab="fabric" role="tab" type="button">Fabric</button>
+          <button class="tab-btn" data-tab="motion" role="tab" type="button">Motion</button>
+          <button class="tab-btn" data-tab="light" role="tab" type="button">Light</button>
+          <button id="drawerToggle" class="drawer-toggle" type="button" aria-label="Toggle panel">⌄</button>
+        </div>
+
+        <div class="inspector-body" id="inspectorBody">
+          <!-- DESIGN TAB -->
+          <div class="tab-pane active" id="pane-design">
+            <div class="field-row">
+              <span class="field-label">Print Side</span>
+              <div class="seg-group full">
+                <button class="seg-btn active" data-side="front" type="button">Front Chest</button>
+                <button class="seg-btn" data-side="back" type="button">Back Print</button>
+              </div>
+            </div>
+
+            <div class="btn-grid">
+              <button id="btnUploadArt" class="soft-btn" type="button">Upload PNG / JPG</button>
+              <button id="btnClearArt" class="soft-btn" type="button">Clear Side</button>
+            </div>
+            <input id="artFileInput" type="file" accept="image/*" hidden />
+
+            <div class="field-block">
+              <label class="field-label" for="designText">Live Text Print</label>
+              <div class="inline-inputs">
+                <input id="designText" type="text" class="text-input" placeholder="e.g. STUDIO 27" maxlength="26" />
+                <input id="textColor" type="color" class="color-dot" value="#f4efe6" aria-label="Text color" />
+              </div>
+              <div class="inline-inputs" style="margin-top:6px">
+                <select id="textFont" class="select-input" aria-label="Font family">
+                  <option value="Georgia, serif">Editorial Serif</option>
+                  <option value="system-ui, -apple-system, sans-serif">Clean Sans</option>
+                  <option value="'Arial Black', Impact, sans-serif">Bold Heavy</option>
+                  <option value="'Courier New', monospace">Street Mono</option>
+                </select>
+                <button id="btnApplyText" class="soft-btn compact" type="button">Apply</button>
+              </div>
+            </div>
+
+            <div class="field-block">
+              <span class="field-label">Quick Sample Graphics</span>
+              <div class="sample-row">
+                <button class="sample-chip" data-sample="minimal" type="button">Minimal Mark</button>
+                <button class="sample-chip" data-sample="street" type="button">Street Club</button>
+                <button class="sample-chip" data-sample="sport" type="button">Team #07</button>
+                <button class="sample-chip" data-sample="none" type="button">Blank</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <label class="slider-field">
+              <span>Size <em id="valScale">62%</em></span>
+              <input id="slScale" type="range" min="15" max="100" value="62" />
+            </label>
+            <label class="slider-field">
+              <span>Vertical Y <em id="valY">56%</em></span>
+              <input id="slY" type="range" min="12" max="88" value="56" />
+            </label>
+            <label class="slider-field">
+              <span>Horizontal X <em id="valX">50%</em></span>
+              <input id="slX" type="range" min="14" max="86" value="50" />
+            </label>
+            <label class="slider-field">
+              <span>Rotation <em id="valRot">0°</em></span>
+              <input id="slRot" type="range" min="-180" max="180" value="0" />
+            </label>
+
+            <label class="toggle-row">
+              <span>Raised Puff Print Ink</span>
+              <input id="chkPuff" type="checkbox" />
+            </label>
+          </div>
+
+          <!-- FABRIC TAB -->
+          <div class="tab-pane" id="pane-fabric">
+            <div class="field-block">
+              <div class="label-split">
+                <span class="field-label">Garment Colour</span>
+                <input id="hexInput" class="hex-input" type="text" value="#252932" maxlength="7" aria-label="Hex color code" />
+              </div>
+              <div class="swatch-grid" id="mainSwatches"></div>
+            </div>
+
+            <div class="field-block" id="accentBlock">
+              <span class="field-label">Collar / Trim / Sleeve Colour</span>
+              <div class="swatch-grid" id="accentSwatches"></div>
+            </div>
+
+            <div class="field-block">
+              <span class="field-label">Fabric Weave</span>
+              <div class="option-grid" id="fabricGrid">
+                <button class="opt-btn active" data-fabric="cotton" type="button">Cotton Jersey</button>
+                <button class="opt-btn" data-fabric="fleece" type="button">Heavy Fleece</button>
+                <button class="opt-btn" data-fabric="pique" type="button">Piqué Knit</button>
+                <button class="opt-btn" data-fabric="mesh" type="button">Sports Dry-Fit</button>
+              </div>
+            </div>
+
+            <label class="slider-field">
+              <span>Fabric Weight (GSM) <em id="valGsm">190</em></span>
+              <input id="slGsm" type="range" min="140" max="450" step="5" value="190" />
+            </label>
+
+            <div class="divider"></div>
+
+            <div class="field-block">
+              <span class="field-label">Inner Woven Neck Label</span>
+              <div class="inline-inputs">
+                <input id="labelBrand" type="text" class="text-input" value="CITY GIFT" maxlength="14" aria-label="Neck label brand" />
+                <select id="labelSize" class="select-input short" aria-label="Size">
+                  <option>S</option>
+                  <option>M</option>
+                  <option selected>L</option>
+                  <option>XL</option>
+                  <option>XXL</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- MOTION TAB -->
+          <div class="tab-pane" id="pane-motion">
+            <div class="field-block">
+              <span class="field-label">Animation Mode</span>
+              <div class="option-grid">
+                <button class="opt-btn" data-motion="stable" type="button">Stable / Still</button>
+                <button class="opt-btn active" data-motion="walk" type="button">Ghost Walk</button>
+                <button class="opt-btn" data-motion="waves" type="button">Wind / Waves</button>
+                <button class="opt-btn" data-motion="turntable" type="button">360° Rotate</button>
+              </div>
+            </div>
+
+            <label class="slider-field">
+              <span>Speed <em id="valSpeed">1.0×</em></span>
+              <input id="slSpeed" type="range" min="0.4" max="2.0" step="0.1" value="1.0" />
+            </label>
+            <label class="slider-field">
+              <span>Cloth Flow / Wrinkles <em id="valStrength">100%</em></span>
+              <input id="slStrength" type="range" min="0" max="1.6" step="0.05" value="1.0" />
+            </label>
+
+            <p class="helper-note">
+              <strong>Ghost Walk</strong> combines counter-rotating torso twist, stride bob, anatomical shoulder-pivoted sleeve swing, and hem cloth ripple—calibrated by fabric GSM weight. Switch to <strong>Stable</strong> anytime for crisp flat product shots.
+            </p>
+          </div>
+
+          <!-- LIGHT TAB -->
+          <div class="tab-pane" id="pane-light">
+            <div class="field-block">
+              <span class="field-label">Studio Backdrop &amp; Shadows</span>
+              <div class="option-grid">
+                <button class="opt-btn active" data-bg="studio" type="button">Soft Studio</button>
+                <button class="opt-btn" data-bg="window" type="button">Window Light</button>
+                <button class="opt-btn" data-bg="blinds" type="button">Venetian Blinds</button>
+                <button class="opt-btn" data-bg="dark" type="button">Dark Editorial</button>
+              </div>
+            </div>
+
+            <label class="slider-field">
+              <span>Exposure <em id="valExp">1.10</em></span>
+              <input id="slExp" type="range" min="0.75" max="1.55" step="0.05" value="1.10" />
+            </label>
+            <label class="slider-field">
+              <span>Key Light Angle <em id="valLightAng">-32°</em></span>
+              <input id="slLightAng" type="range" min="-120" max="120" step="2" value="-32" />
+            </label>
+            <label class="slider-field">
+              <span>Contact Shadow <em id="valShadow">36%</em></span>
+              <input id="slShadow" type="range" min="0" max="75" step="5" value="36" />
+            </label>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/GLTFLoader.js"></script>
+  <script src="vendor/DecalGeometry.js"></script>
+  <script type="module" src="studio-app.js?v=3"></script>
+</body>
+</html>
